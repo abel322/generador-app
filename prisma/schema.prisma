@@ -1,0 +1,130 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SubscriptionPlan {
+  free
+  pro
+  premium
+}
+
+enum SubscriptionStatus {
+  active
+  canceled
+  past_due
+  unpaid
+}
+
+enum AppCategory {
+  productivity
+  entertainment
+  education
+  lifestyle
+  business
+}
+
+enum AppStatus {
+  created
+  building
+  build_failed
+  ready
+  publishing
+  published
+  publish_failed
+}
+
+enum BuildStatus {
+  queued
+  building
+  completed
+  failed
+}
+
+enum PublicationStatus {
+  not_published
+  publishing
+  published
+  failed
+}
+
+model User {
+  id                 String             @id @default(uuid())
+  googleId           String             @unique @map("google_id")
+  email              String             @unique
+  name               String
+  avatarUrl          String?            @map("avatar_url")
+  subscriptionPlan   SubscriptionPlan   @default(free) @map("subscription_plan")
+  subscriptionStatus SubscriptionStatus @default(active) @map("subscription_status")
+  stripeCustomerId   String?            @map("stripe_customer_id")
+  appLimit           Int                @default(3) @map("app_limit")
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+
+  apps          App[]
+  subscriptions Subscription[]
+
+  @@map("users")
+}
+
+model App {
+  id                  String            @id @default(uuid())
+  userId              String            @map("user_id")
+  name                String
+  packageName         String            @unique @map("package_name")
+  category            AppCategory
+  status              AppStatus         @default(created)
+  config              Json
+  aiGeneratedContent  Json?             @map("ai_generated_content")
+  buildId             String?           @map("build_id")
+  publicationStatus   PublicationStatus @default(not_published) @map("publication_status")
+  playStoreUrl        String?           @map("play_store_url")
+  estimatedRevenue    Decimal           @default(0) @map("estimated_revenue") @db.Decimal(10, 2)
+  createdAt           DateTime          @default(now()) @map("created_at")
+  updatedAt           DateTime          @updatedAt @map("updated_at")
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  builds Build[]
+
+  @@map("apps")
+}
+
+model Build {
+  id            String      @id @default(uuid())
+  appId         String      @map("app_id")
+  status        BuildStatus @default(queued)
+  buildLog      String?     @map("build_log")
+  apkUrl        String?     @map("apk_url")
+  apkSize       BigInt?     @map("apk_size")
+  buildDuration Int?        @map("build_duration")
+  errorMessage  String?     @map("error_message")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  completedAt   DateTime?   @map("completed_at")
+
+  app App @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  @@map("builds")
+}
+
+model Subscription {
+  id                   String             @id @default(uuid())
+  userId               String             @map("user_id")
+  stripeSubscriptionId String?            @unique @map("stripe_subscription_id")
+  planId               String             @map("plan_id")
+  status               SubscriptionStatus @default(active)
+  currentPeriodStart   DateTime?          @map("current_period_start")
+  currentPeriodEnd     DateTime?          @map("current_period_end")
+  createdAt            DateTime           @default(now()) @map("created_at")
+  updatedAt            DateTime           @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+}

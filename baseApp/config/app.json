@@ -1,0 +1,15 @@
+{
+  "name": "APP_NAME",
+  "displayName": "APP_NAME",
+  "colors": {
+    "primary": "PRIMARY_COLOR",
+    "secondary": "SECONDARY_COLOR",
+    "background": "BACKGROUND_COLOR",
+    "text": "TEXT_COLOR"
+  },
+  "admob": {
+    "enabled": true,
+    "bannerId": "ADMOB_BANNER_ID",
+    "interstitialId": "ADMOB_INTERSTITIAL_ID"
+  }
+}
